@@ -10,7 +10,8 @@ import publicConfig from '@/app/publicConfig';
 import { getAppDetails } from '@/app/api/beUtils';
 import { auth0 } from '@/lib/auth0';
 
-const { appId, publicEsVersions, publicEsFeatureTypes, publicEsFeatureOptions } = publicConfig;
+const { appId, publicEsVersions, publicEsDefaultVersion, publicEsFeatureTypes, publicEsFeatureOptions } =
+  publicConfig;
 
 export default async function Home() {
   // Fetch the user session
@@ -35,6 +36,7 @@ export default async function Home() {
         userId={userId}
         tpConfigs={tpConfigs}
         publicEsVersions={publicEsVersions}
+        publicEsDefaultVersion={publicEsDefaultVersion}
         publicEsFeatureTypes={publicEsFeatureTypes}
         publicEsFeatureOptions={publicEsFeatureOptions}
       />

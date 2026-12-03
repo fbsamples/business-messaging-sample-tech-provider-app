@@ -392,9 +392,14 @@ export type PhoneTableRow = {
 
 export type SessionInfo = {
   data: {
-    waba_id: string;
+    // v4 and earlier
+    waba_id?: string;
+    ad_account_ids?: string[];
+    // v5+: messaging_account_ids replaces waba_id
+    messaging_account_ids?: string[];
+    primary_waac_ids?: string[];
+    is_on_biz_app?: boolean;
     page_ids: string[];
-    ad_account_ids: string[];
     catalog_ids: string[];
     dataset_ids: string[];
     business_id: string;

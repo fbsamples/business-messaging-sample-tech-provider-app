@@ -269,7 +269,15 @@ const VERSION_TIP = (
       { name: 'v3-public-preview', desc: 'Reveals Unified Onboarding UI for Cloud API onboarding.' },
       { name: 'v3-alpha-1', desc: 'Alpha release with expanded Unified Onboarding for select partners/products.' },
       { name: 'v4-public-preview', desc: 'Preview version of v4 with Unified Onboarding UI for testing and feedback.' },
-      { name: 'v4 (Recommended for production)', desc: 'Latest major release with enhanced features.' },
+      { name: 'v4', desc: 'Major release with enhanced features. Coexistence is opt-in via featureType.' },
+      {
+        name: 'v5 (Recommended for production)',
+        desc: 'Coexistence on by default; opt out via features. Session info: messaging_account_ids (replaces waba_id), primary_waac_ids (currently []), is_on_biz_app (Coexistence).',
+      },
+      {
+        name: 'v5-public-preview',
+        desc: 'Stable experimental UI with the same functionality as v5. May change at any time; use v5 for predictable production behavior.',
+      },
     ]}
     docLink={{
       href: 'https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions',
@@ -290,7 +298,7 @@ const FEATURE_TYPE_TIP = (
       { name: 'marketing_messages_lite', desc: 'Enables the MM API for WhatsApp onboarding custom flow.' },
       { name: 'none (Default)', desc: 'Leave blank to enable the default onboarding flow.' },
     ]}
-    footer="Indicates a flow or feature to enable."
+    footer="Indicates a flow or feature to enable. Not used in v5."
     docLink={{
       href: 'https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions#overview-of-feature-availability',
       label: 'View feature availability documentation',
@@ -307,6 +315,10 @@ const FEATURES_TIP = (
         desc: 'Allows partners to access WABAs via API using a granular token (BISU), without creating a system user access token (SUAT).',
       },
       { name: 'marketing_messages_lite', desc: 'Enables the MM API for WhatsApp onboarding flow.' },
+      {
+        name: 'whatsapp_business_app_onboarding:disabled',
+        desc: 'v5 only. Opts out of Coexistence (WhatsApp Business app onboarding), which v5 enables by default.',
+      },
     ]}
     footer="Indicates a flow or feature to enable. Select one or more, or leave empty for default behavior."
     docLink={{
@@ -617,6 +629,7 @@ interface ClientDashboardProps {
   userId: string;
   tpConfigs: { id: string; name: string }[];
   publicEsVersions: string[];
+  publicEsDefaultVersion: string;
   publicEsFeatureTypes: Record<string, string[]>;
   publicEsFeatureOptions: Record<string, string[]>;
 }
@@ -627,6 +640,7 @@ export default function ClientDashboard({
   userId,
   tpConfigs,
   publicEsVersions,
+  publicEsDefaultVersion,
   publicEsFeatureTypes,
   publicEsFeatureOptions,
 }: ClientDashboardProps) {
@@ -648,9 +662,12 @@ export default function ClientDashboard({
   };
 
   const parseUrlParams = () => {
-    const esVersion = searchParams.get('esVersion') || publicEsVersions[publicEsVersions.length - 1];
-    const esFeatureType = searchParams.get('esFeatureType') || '';
-    const esFeatures = searchParams.get('esFeatures') ? searchParams.get('esFeatures')!.split(',') : [];
+    const esVersion = searchParams.get('esVersion') || publicEsDefaultVersion;
+    const featureType = searchParams.get('esFeatureType') || '';
+    const esFeatureType = publicEsFeatureTypes[esVersion]?.includes(featureType) ? featureType : '';
+    const esFeatures = (searchParams.get('esFeatures') || '')
+      .split(',')
+      .filter((feature) => publicEsFeatureOptions[esVersion]?.includes(feature));
     const tpConfig = searchParams.get('tpConfig') || tpConfigs[0]?.id || '';
     return { esVersion, esFeatureType, esFeatures, tpConfig };
   };
@@ -681,10 +698,17 @@ export default function ClientDashboard({
         sessionInfoVersion: '3',
         version: ver,
         featureType: ft,
-        features: feats ? feats.map((f: string) => ({ name: f })) : null,
+        features: feats
+          ? feats.map((f: string) => {
+              const [name, state] = f.split(':');
+              return state === 'disabled' ? { name, enabled: false } : { name };
+            })
+          : null,
       },
     };
     if (ft === '') delete (c.extras as Record<string, unknown>).featureType;
+    // v5 ignores sessionInfoVersion; the session info object is fixed per version.
+    if (ver.startsWith('v5')) delete (c.extras as Record<string, unknown>).sessionInfoVersion;
     return c;
   };
 
@@ -711,7 +735,8 @@ export default function ClientDashboard({
     async (code: string, sessionInfo: SessionInfo) => {
       setBannerInfo('Setting up WABA...');
       const {
-        waba_id: wabaId,
+        waba_id: legacyWabaId,
+        messaging_account_ids: messagingAccountIds,
         business_id: businessId,
         phone_number_id: phoneNumberId,
         page_ids: pageIds,
@@ -721,12 +746,14 @@ export default function ClientDashboard({
         instagram_account_ids: instagramAccountIds,
       } = sessionInfo.data;
       const filterIds = (ids: string[] | undefined) => (ids || []).filter((id) => id && id.trim() !== '');
+      const wabaIds = messagingAccountIds ? filterIds(messagingAccountIds) : legacyWabaId ? [legacyWabaId] : [];
+      const wabaId = wabaIds[0];
       try {
         const d = await feGraphApiPostWrapper('/api/token', {
           code,
           app_id: appId,
           waba_id: wabaId,
-          waba_ids: wabaId ? [wabaId] : [],
+          waba_ids: wabaIds,
           business_id: businessId,
           phone_number_id: phoneNumberId,
           page_ids: pageIds || [],
@@ -775,9 +802,13 @@ export default function ClientDashboard({
     setEsOptionReg(v);
   };
   const setVer = (v: string) => {
+    const ft = publicEsFeatureTypes[v]?.includes(esOptionFeatureType) ? esOptionFeatureType : '';
+    const feats = esOptionFeatures.filter((f) => publicEsFeatureOptions[v]?.includes(f));
     setEsOptionVersion(v);
-    updateUrlParams({ esVersion: v });
-    recomputeJson(esOptionFeatureType, esOptionConfig, esOptionFeatures, v);
+    setEsOptionFeatureType(ft);
+    setEsOptionFeatures(feats);
+    updateUrlParams({ esVersion: v, esFeatureType: ft, esFeatures: feats });
+    recomputeJson(ft, esOptionConfig, feats, v);
   };
   const setFeats = (f: string[]) => {
     setEsOptionFeatures(f);

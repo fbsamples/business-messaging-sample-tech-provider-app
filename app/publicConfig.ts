@@ -48,8 +48,22 @@ const publicConfig = {
     'v3-public-preview': ['marketing_messages_lite', 'app_only_install'],
     'v4': ['app_only_install'],
     'v4-public-preview': ['app_only_install'],
+    // Coexistence is on by default in v5; the ':disabled' option sends the documented opt-out.
+    'v5-public-preview': ['app_only_install', 'whatsapp_business_app_onboarding:disabled'],
+    'v5': ['app_only_install', 'whatsapp_business_app_onboarding:disabled'],
   },
-  publicEsVersions: ['v2', 'v2-public-preview', 'v3-alpha-1', 'v3', 'v3-public-preview', 'v4', 'v4-public-preview'],
+  publicEsVersions: [
+    'v2',
+    'v2-public-preview',
+    'v3-alpha-1',
+    'v3',
+    'v3-public-preview',
+    'v4',
+    'v4-public-preview',
+    'v5',
+    'v5-public-preview',
+  ],
+  publicEsDefaultVersion: 'v5',
   publicEsFeatureTypes: {
     'v2': ['whatsapp_business_app_onboarding', 'only_waba_sharing'],
     'v2-public-preview': ['whatsapp_business_app_onboarding', 'only_waba_sharing', 'marketing_messages_lite'],
@@ -57,6 +71,8 @@ const publicConfig = {
     'v3-public-preview': ['whatsapp_business_app_onboarding'],
     'v4': ['whatsapp_business_app_onboarding'],
     'v4-public-preview': ['whatsapp_business_app_onboarding'],
+    'v5-public-preview': [] as string[],
+    'v5': [] as string[],
   },
   esPrefilledSetup,
 };
