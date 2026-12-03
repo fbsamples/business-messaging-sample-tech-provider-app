@@ -613,12 +613,24 @@ function SelectField({
       <label className="flex items-center text-[11px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">
         {label} <HelpDot tip={tip} />
       </label>
-      <select
-        className="w-full h-9 px-3 bg-white border border-gray-200 rounded-lg text-[13px] text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-colors cursor-pointer"
-        {...props}
-      >
-        {children}
-      </select>
+      <div className="relative">
+        <select
+          className="w-full h-9 pl-3 pr-9 appearance-none bg-white border border-gray-200 rounded-lg text-[13px] text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-colors cursor-pointer"
+          {...props}
+        >
+          {children}
+        </select>
+        <svg
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
     </div>
   );
 }
