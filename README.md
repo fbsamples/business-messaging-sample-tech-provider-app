@@ -60,7 +60,7 @@ A [Next.js](https://nextjs.org/) reference application that demonstrates how tec
 
 Before you begin, make sure you have:
 
-- **Node.js 18.18+** (required by Next.js 15)
+- **Node.js 24 LTS** (recommended) or **Node.js 22.13+ in the 22.x LTS line**. Next.js itself can run on older versions, but the development and test dependencies require a newer Node.js release.
 - An [Ably](https://ably.com/) account and app
 - An [Auth0](https://auth0.com/) account and application
 - A [Meta Developer](https://developers.facebook.com/) account

@@ -19,7 +19,7 @@ Thank you for your interest in contributing! This project serves as a **referenc
 
 ## Getting Started
 
-1. Clone the repository
+1. Clone the repository and use a [supported Node.js version](README.md#prerequisites)
 2. Copy `.env.example` to `.env.local` and fill in your credentials
 3. Install dependencies: `npm install`
 4. Run the dev server: `npm run dev`
